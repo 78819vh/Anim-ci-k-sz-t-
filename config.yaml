@@ -1,0 +1,34 @@
+# Számfestő Animáció Készítő - Konfiguráció
+
+# Kimeneti beállítások
+output:
+  max_width: 500
+  max_height: 500
+  format: "gif"  # gif, png_sequence, mp4
+
+# Animáció beállítások
+animation:
+  frame_duration_ms: 500      # Milliszekundum / frame (500ms = 0.5 sec)
+  start_delay_ms: 1000        # Várakozás az elején (üres kép)
+  end_delay_ms: 2000          # Várakozás a végén (kész kép)
+  transition_effect: "fade"   # none, fade
+  color_order: "by_number"    # by_number, random, by_area
+
+# GIF optimalizálás
+gif:
+  optimize: true
+  colors: 256                 # Max színek száma (2-256)
+  loop: 0                     # 0 = végtelen loop
+
+# Vonalas kép beállítások
+outline:
+  stroke_color: "#333333"
+  stroke_width: 1.5
+  show_numbers: false         # Számok megjelenítése az animációban
+  background_color: "#FFFFFF"
+
+# Web nézet
+web:
+  host: "127.0.0.1"
+  port: 5000
+  debug: true

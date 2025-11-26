@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Számfestő Animáció Demo</title>
+    <style>
+        :root {
+            --primary: #4a90d9;
+            --secondary: #2ecc71;
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #333;
+            --border: #e1e4e8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { color: var(--primary); text-align: center; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+
+        .main-view {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 700px) { .main-view { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: var(--primary);
+            font-size: 1rem;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .canvas-area {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            overflow: hidden;
+        }
+        .canvas-area svg { max-width: 100%; max-height: 100%; }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            background: var(--primary);
+            color: white;
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+        .btn-secondary { background: #6c757d; }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .slider-row input { flex: 1; }
+        .slider-row span { min-width: 70px; text-align: right; color: #666; }
+
+        .color-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .color-swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .palette-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .palette-item:hover { background: #f0f0f0; }
+        .palette-item .swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 3px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+
+        /* Comparison Slider */
+        .comparison-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
+        }
+        .comparison-wrapper .layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .comparison-wrapper .layer svg { max-width: 100%; max-height: 100%; }
+        .comparison-wrapper .layer.after { clip-path: inset(0 50% 0 0); }
+        .comparison-wrapper .divider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            background: var(--primary);
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+        .comparison-wrapper .divider::after {
+            content: '◀ ▶';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--primary);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Számfestő Animáció Demo</h1>
+        <p class="subtitle">Interaktív bemutató - lépésről lépésre kifestés</p>
+
+        <div class="main-view">
+            <!-- Animáció -->
+            <div class="card">
+                <h2>Animáció Lejátszó</h2>
+                <div class="canvas-area" id="animCanvas"></div>
+                <div class="controls">
+                    <button class="btn" id="playBtn">▶ Lejátszás</button>
+                    <button class="btn btn-secondary" id="resetBtn">⏮ Újra</button>
+                </div>
+                <div class="slider-row">
+                    <span>Kocka:</span>
+                    <input type="range" id="frameSlider" min="0" max="12" value="0">
+                    <span id="frameNum">1/13</span>
+                </div>
+                <div class="slider-row">
+                    <span>Sebesség:</span>
+                    <input type="range" id="speedSlider" min="100" max="1500" value="500" step="50">
+                    <span id="speedNum">500ms</span>
+                </div>
+                <div class="color-info" id="colorInfo">
+                    <div class="color-swatch" id="currentSwatch"></div>
+                    <span id="currentColorText">Kattints a Lejátszás gombra</span>
+                </div>
+            </div>
+
+            <!-- Előtte-Utána -->
+            <div class="card">
+                <h2>Előtte - Utána Összehasonlítás</h2>
+                <div class="comparison-wrapper" id="comparison">
+                    <div class="layer before" id="beforeLayer"></div>
+                    <div class="layer after" id="afterLayer"></div>
+                    <div class="divider" id="divider"></div>
+                </div>
+                <div class="slider-row">
+                    <span>Kontúr</span>
+                    <input type="range" id="compSlider" min="0" max="100" value="50">
+                    <span>Kész</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Színpaletta (12 szín)</h2>
+            <div class="palette" id="palette"></div>
+        </div>
+    </div>
+
+    <script>
+        // Színek
+        const COLORS = [
+            {id: 1, hex: '#87CEEB', name: 'Égkék'},
+            {id: 2, hex: '#FFD700', name: 'Napfény sárga'},
+            {id: 3, hex: '#90EE90', name: 'Fűzöld'},
+            {id: 4, hex: '#228B22', name: 'Erdőzöld'},
+            {id: 5, hex: '#DC143C', name: 'Pipacs piros'},
+            {id: 6, hex: '#FFA500', name: 'Narancssárga'},
+            {id: 7, hex: '#FF69B4', name: 'Rózsaszín'},
+            {id: 8, hex: '#9932CC', name: 'Orchidea lila'},
+            {id: 9, hex: '#4169E1', name: 'Királykék'},
+            {id: 10, hex: '#F5F5F5', name: 'Felhő fehér'},
+            {id: 11, hex: '#8B4513', name: 'Barna'},
+            {id: 12, hex: '#FF6347', name: 'Paradicsom'}
+        ];
+
+        // Alap SVG
+        const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+            <rect x="0" y="0" width="400" height="400" fill="#FFFFFF"/>
+            <path id="r1" d="M0,0 L400,0 L400,200 Q300,180 200,200 Q100,220 0,200 Z" fill="FILL_1" stroke="#333" stroke-width="1"/>
+            <circle id="r2" cx="320" cy="70" r="40" fill="FILL_2" stroke="#333" stroke-width="1"/>
+            <path id="r2b" d="M320,20 L325,35 L315,35 Z M360,70 L345,75 L345,65 Z M320,120 L315,105 L325,105 Z M280,70 L295,65 L295,75 Z" fill="FILL_2" stroke="#333" stroke-width="1"/>
+            <path id="r3" d="M0,200 Q100,220 200,200 Q300,180 400,200 L400,400 L0,400 Z" fill="FILL_3" stroke="#333" stroke-width="1"/>
+            <path id="r4a" d="M100,380 Q95,300 100,250 L110,250 Q105,300 110,380 Z" fill="FILL_4" stroke="#333" stroke-width="1"/>
+            <path id="r4b" d="M200,380 Q195,320 200,270 L210,270 Q205,320 210,380 Z" fill="FILL_4" stroke="#333" stroke-width="1"/>
+            <path id="r4c" d="M300,380 Q295,310 300,240 L310,240 Q305,310 310,380 Z" fill="FILL_4" stroke="#333" stroke-width="1"/>
+            <ellipse id="r4d" cx="85" cy="320" rx="20" ry="8" transform="rotate(-30 85 320)" fill="FILL_4" stroke="#333" stroke-width="1"/>
+            <ellipse id="r4e" cx="220" cy="340" rx="18" ry="7" transform="rotate(25 220 340)" fill="FILL_4" stroke="#333" stroke-width="1"/>
+            <ellipse id="r5a" cx="80" cy="230" rx="20" ry="12" transform="rotate(-20 80 230)" fill="FILL_5" stroke="#333" stroke-width="1"/>
+            <ellipse id="r5b" cx="120" cy="230" rx="20" ry="12" transform="rotate(20 120 230)" fill="FILL_5" stroke="#333" stroke-width="1"/>
+            <ellipse id="r5c" cx="100" cy="215" rx="20" ry="12" fill="FILL_5" stroke="#333" stroke-width="1"/>
+            <ellipse id="r5d" cx="85" cy="250" rx="18" ry="10" transform="rotate(40 85 250)" fill="FILL_5" stroke="#333" stroke-width="1"/>
+            <ellipse id="r5e" cx="115" cy="250" rx="18" ry="10" transform="rotate(-40 115 250)" fill="FILL_5" stroke="#333" stroke-width="1"/>
+            <circle id="r6a" cx="100" cy="235" r="12" fill="FILL_6" stroke="#333" stroke-width="1"/>
+            <ellipse id="r7a" cx="180" cy="250" rx="18" ry="10" transform="rotate(-25 180 250)" fill="FILL_7" stroke="#333" stroke-width="1"/>
+            <ellipse id="r7b" cx="220" cy="250" rx="18" ry="10" transform="rotate(25 220 250)" fill="FILL_7" stroke="#333" stroke-width="1"/>
+            <ellipse id="r7c" cx="200" cy="235" rx="18" ry="10" fill="FILL_7" stroke="#333" stroke-width="1"/>
+            <ellipse id="r7d" cx="185" cy="270" rx="16" ry="9" transform="rotate(35 185 270)" fill="FILL_7" stroke="#333" stroke-width="1"/>
+            <ellipse id="r7e" cx="215" cy="270" rx="16" ry="9" transform="rotate(-35 215 270)" fill="FILL_7" stroke="#333" stroke-width="1"/>
+            <circle id="r8a" cx="200" cy="255" r="10" fill="FILL_8" stroke="#333" stroke-width="1"/>
+            <ellipse id="r9a" cx="280" cy="220" rx="22" ry="13" transform="rotate(-15 280 220)" fill="FILL_9" stroke="#333" stroke-width="1"/>
+            <ellipse id="r9b" cx="320" cy="220" rx="22" ry="13" transform="rotate(15 320 220)" fill="FILL_9" stroke="#333" stroke-width="1"/>
+            <ellipse id="r9c" cx="300" cy="200" rx="22" ry="13" fill="FILL_9" stroke="#333" stroke-width="1"/>
+            <ellipse id="r9d" cx="285" cy="245" rx="20" ry="11" transform="rotate(30 285 245)" fill="FILL_9" stroke="#333" stroke-width="1"/>
+            <ellipse id="r9e" cx="315" cy="245" rx="20" ry="11" transform="rotate(-30 315 245)" fill="FILL_9" stroke="#333" stroke-width="1"/>
+            <circle id="r6b" cx="300" cy="225" r="14" fill="FILL_6" stroke="#333" stroke-width="1"/>
+            <ellipse id="r10a" cx="60" cy="50" rx="35" ry="20" fill="FILL_10" stroke="#333" stroke-width="1"/>
+            <ellipse id="r10b" cx="90" cy="45" rx="30" ry="18" fill="FILL_10" stroke="#333" stroke-width="1"/>
+            <ellipse id="r10c" cx="75" cy="60" rx="25" ry="15" fill="FILL_10" stroke="#333" stroke-width="1"/>
+            <ellipse id="r10d" cx="180" cy="35" rx="40" ry="22" fill="FILL_10" stroke="#333" stroke-width="1"/>
+            <ellipse id="r10e" cx="215" cy="30" rx="35" ry="20" fill="FILL_10" stroke="#333" stroke-width="1"/>
+            <ellipse id="r10f" cx="195" cy="48" rx="30" ry="16" fill="FILL_10" stroke="#333" stroke-width="1"/>
+            <ellipse id="r11" cx="150" cy="150" rx="5" ry="15" fill="FILL_11" stroke="#333" stroke-width="1"/>
+            <path id="r12a" d="M145,145 Q120,130 125,150 Q120,170 145,155 Z" fill="FILL_12" stroke="#333" stroke-width="1"/>
+            <path id="r12b" d="M155,145 Q180,130 175,150 Q180,170 155,155 Z" fill="FILL_12" stroke="#333" stroke-width="1"/>
+        </svg>`;
+
+        // Kockák generálása
+        function generateFrame(filledColors) {
+            let svg = BASE_SVG;
+            for (let i = 1; i <= 12; i++) {
+                const fill = filledColors.includes(i) ? COLORS[i-1].hex : '#FFFFFF';
+                svg = svg.replace(new RegExp(`FILL_${i}`, 'g'), fill);
+            }
+            return svg;
+        }
+
+        // Animáció állapot
+        let currentFrame = 0;
+        let isPlaying = false;
+        let playInterval = null;
+        let speed = 500;
+
+        const frames = [
+            [],  // Üres
+            [1], [1,2], [1,2,3], [1,2,3,4], [1,2,3,4,5], [1,2,3,4,5,6],
+            [1,2,3,4,5,6,7], [1,2,3,4,5,6,7,8], [1,2,3,4,5,6,7,8,9],
+            [1,2,3,4,5,6,7,8,9,10], [1,2,3,4,5,6,7,8,9,10,11],
+            [1,2,3,4,5,6,7,8,9,10,11,12]  // Teljes
+        ];
+
+        function updateDisplay() {
+            const canvas = document.getElementById('animCanvas');
+            canvas.innerHTML = generateFrame(frames[currentFrame]);
+            document.getElementById('frameSlider').value = currentFrame;
+            document.getElementById('frameNum').textContent = `${currentFrame + 1}/${frames.length}`;
+
+            // Szín info
+            if (currentFrame === 0) {
+                document.getElementById('currentSwatch').style.background = '#FFF';
+                document.getElementById('currentColorText').textContent = 'Üres sablon - kezdő állapot';
+            } else {
+                const color = COLORS[frames[currentFrame].length - 1];
+                document.getElementById('currentSwatch').style.background = color.hex;
+                document.getElementById('currentColorText').textContent = `#${color.id}: ${color.name}`;
+            }
+        }
+
+        function play() {
+            if (isPlaying) return;
+            isPlaying = true;
+            document.getElementById('playBtn').textContent = '⏸ Szünet';
+
+            playInterval = setInterval(() => {
+                currentFrame = (currentFrame + 1) % frames.length;
+                updateDisplay();
+            }, speed);
+        }
+
+        function pause() {
+            isPlaying = false;
+            clearInterval(playInterval);
+            document.getElementById('playBtn').textContent = '▶ Lejátszás';
+        }
+
+        // Események
+        document.getElementById('playBtn').onclick = () => isPlaying ? pause() : play();
+        document.getElementById('resetBtn').onclick = () => { pause(); currentFrame = 0; updateDisplay(); };
+        document.getElementById('frameSlider').oninput = (e) => { pause(); currentFrame = parseInt(e.target.value); updateDisplay(); };
+        document.getElementById('speedSlider').oninput = (e) => {
+            speed = parseInt(e.target.value);
+            document.getElementById('speedNum').textContent = speed + 'ms';
+            if (isPlaying) { pause(); play(); }
+        };
+
+        // Összehasonlítás
+        document.getElementById('beforeLayer').innerHTML = generateFrame([]);
+        document.getElementById('afterLayer').innerHTML = generateFrame([1,2,3,4,5,6,7,8,9,10,11,12]);
+
+        document.getElementById('compSlider').oninput = (e) => {
+            const val = e.target.value;
+            document.getElementById('afterLayer').style.clipPath = `inset(0 ${100-val}% 0 0)`;
+            document.getElementById('divider').style.left = val + '%';
+        };
+
+        // Paletta
+        const paletteEl = document.getElementById('palette');
+        COLORS.forEach(c => {
+            const item = document.createElement('div');
+            item.className = 'palette-item';
+            item.innerHTML = `<div class="swatch" style="background:${c.hex}"></div><span>#${c.id} ${c.name}</span>`;
+            paletteEl.appendChild(item);
+        });
+
+        // Init
+        updateDisplay();
+    </script>
+</body>
+</html>

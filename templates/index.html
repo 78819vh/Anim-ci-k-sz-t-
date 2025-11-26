@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Számfestő Animáció - Interaktív Nézet</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Számfestő Animáció Készítő</h1>
+            <p class="subtitle">Interaktív bemutató és előnézet</p>
+        </header>
+
+        <main>
+            <!-- Vezérlőpult -->
+            <section class="controls">
+                <button id="loadDemo" class="btn btn-primary">Demo Betöltése</button>
+                <div class="speed-control">
+                    <label for="speedSlider">Sebesség:</label>
+                    <input type="range" id="speedSlider" min="100" max="2000" value="500" step="100">
+                    <span id="speedValue">500ms</span>
+                </div>
+            </section>
+
+            <!-- Fő megjelenítő terület -->
+            <div class="display-area">
+                <!-- Animáció nézet -->
+                <section class="animation-view">
+                    <h2>Animáció</h2>
+                    <div class="canvas-container" id="animationCanvas">
+                        <div class="placeholder">Kattints a "Demo Betöltése" gombra</div>
+                    </div>
+                    <div class="animation-controls">
+                        <button id="playBtn" class="btn" disabled>▶ Lejátszás</button>
+                        <button id="pauseBtn" class="btn" disabled>⏸ Szünet</button>
+                        <button id="resetBtn" class="btn" disabled>⏮ Újrakezdés</button>
+                    </div>
+                    <div class="progress-bar">
+                        <input type="range" id="frameSlider" min="0" max="100" value="0" disabled>
+                        <span id="frameInfo">0 / 0</span>
+                    </div>
+                </section>
+
+                <!-- Előtte-Utána slider -->
+                <section class="comparison-view">
+                    <h2>Előtte - Utána</h2>
+                    <div class="comparison-container" id="comparisonContainer">
+                        <div class="comparison-placeholder">Betöltés után elérhető</div>
+                    </div>
+                    <div class="comparison-slider-container">
+                        <input type="range" id="comparisonSlider" min="0" max="100" value="50" disabled>
+                        <div class="comparison-labels">
+                            <span>Kontúr</span>
+                            <span>Kész</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Színpaletta -->
+            <section class="color-palette" id="colorPalette">
+                <h2>Színpaletta</h2>
+                <div class="colors-grid" id="colorsGrid">
+                    <!-- Dinamikusan töltődik -->
+                </div>
+            </section>
+
+            <!-- Ecset mód -->
+            <section class="brush-mode">
+                <h2>Interaktív Festés</h2>
+                <div class="brush-canvas-container">
+                    <div class="brush-canvas" id="brushCanvas">
+                        <div class="placeholder">Kattints egy színre, majd "fess" a képen!</div>
+                    </div>
+                </div>
+                <div class="brush-controls">
+                    <span>Kiválasztott szín: </span>
+                    <div class="selected-color" id="selectedColor"></div>
+                    <span id="selectedColorName">-</span>
+                    <button id="clearBrush" class="btn">Törlés</button>
+                </div>
+            </section>
+
+            <!-- Statisztikák -->
+            <section class="stats" id="statsSection" style="display: none;">
+                <h2>Információk</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-label">Kockák:</span>
+                        <span class="stat-value" id="statFrames">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Színek:</span>
+                        <span class="stat-value" id="statColors">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Mezők:</span>
+                        <span class="stat-value" id="statRegions">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Méret:</span>
+                        <span class="stat-value" id="statSize">-</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Számfestő Animáció Készítő v1.0</p>
+        </footer>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

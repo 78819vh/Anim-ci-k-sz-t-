@@ -1,0 +1,24 @@
+# Számfestő Animáció Készítő - Függőségek
+
+# SVG feldolgozás
+svgwrite==1.4.3
+lxml==5.1.0
+cairosvg==2.7.1
+
+# Kép kezelés és GIF generálás
+Pillow==10.2.0
+imageio==2.34.0
+
+# Adatok kezelése (CSV, Excel)
+pandas==2.2.0
+openpyxl==3.1.2
+
+# Web szerver (interaktív nézet)
+flask==3.0.2
+
+# Konfiguráció
+pyyaml==6.0.1
+
+# Parancssori interfész
+click==8.1.7
+rich==13.7.0
